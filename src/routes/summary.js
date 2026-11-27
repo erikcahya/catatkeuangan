@@ -3,13 +3,15 @@ import { dailyBudgets } from '../lib/budget.js';
 import { ensureBillOccurrences } from '../lib/cycles.js';
 import { billCycleSummary } from './bills.js';
 import { balanceReminder } from './balance.js';
+import { netSaved } from '../lib/saved.js';
 import { cycleEnd, cycleLabel, cycleStart, daysBetween, isValidDate, todayJakarta } from '../lib/dates.js';
 
 /**
  * Ringkasan untuk Beranda.
  *
  * Tafsiran angka (lihat SPEC.md, bagian Beranda):
- * - Anggaran siklus = total pemasukan siklus itu; sisa = pemasukan - pengeluaran.
+ * - Anggaran siklus = total pemasukan siklus itu; sisa = pemasukan - pengeluaran - uang yang ditabung
+ *   (Tabung dikurangi Tarik; "modal awal" aset yang sudah dimiliki tidak ikut).
  * - Transfer tidak dihitung sebagai pemasukan maupun pengeluaran.
  * - Rekening darurat terisi = target - utang yang belum lunas.
  * - Tabungan disetor = transfer ke rekening berjenis asset pada siklus itu.
@@ -84,6 +86,7 @@ export default async function summaryRoutes(app) {
     ]);
 
     const { income, expense } = totals.rows[0];
+    const saved = await netSaved(pool, u.household_id, start);
     const em = emergency.rows[0];
     // Siklus berjalan selalu bisa dipilih walau belum ada transaksinya.
     const list = cycles.rows.some((c) => c.start === currentStart)
@@ -94,7 +97,7 @@ export default async function summaryRoutes(app) {
       today,
       cycle,
       cycles: list.sort((a, b) => (a.start < b.start ? 1 : -1)),
-      totals: { income, expense, remaining: income - expense },
+      totals: { income, expense, saved, remaining: income - expense - saved },
       daily_budgets: daily,
       emergency: em
         ? { name: em.name, target: em.target, open_debt: em.open_debt, filled: Math.max(0, (em.target ?? 0) - em.open_debt) }

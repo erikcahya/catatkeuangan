@@ -1,6 +1,7 @@
 import {
-  rupiah, rupiahSingkat, parseRupiah, tanggal, tanggalPendek, selisihHari, esc,
+  rupiah, rupiahSingkat, parseRupiah, hitungNominal, tanggal, tanggalPendek, selisihHari, esc,
 } from './format.js';
+import { attachAmountPad } from './amountpad.js';
 import {
   accountBadge, accountSubtitle, categoryBadge, categoryKeywords, transferBadge,
 } from './icons.js';
@@ -168,13 +169,15 @@ function cycleCard(s) {
   const when = c.status === 'current'
     ? (c.days_left === 0 ? 'hari terakhir' : `${c.days_left} hari lagi`)
     : c.status === 'past' ? 'siklus selesai' : 'siklus mendatang';
-  const used = pct(expense, income);
+  const saved = s.totals.saved ?? 0;
+  const used = pct(expense + Math.max(saved, 0), income);
+  const moved = saved > 0 ? ` + ditabung ${rupiah(saved)}` : saved < 0 ? ` · ditarik dari tabungan ${rupiah(saved)}` : '';
   return `<section class="hero" aria-label="Sisa anggaran siklus">
       <span class="hero-label">Sisa anggaran siklus ini</span>
       <span class="hero-amount${remaining < 0 ? ' neg' : ''}">${remaining < 0 ? '−' : ''}${rupiah(remaining)}</span>
       <div class="hero-track" role="img" aria-label="Terpakai ${Math.round(used)} persen"><div style="width:${used}%"></div></div>
       <span class="hero-label">${income > 0
-        ? `Terpakai ${rupiah(expense)} dari ${rupiah(income)} · ${when}`
+        ? `Terpakai ${rupiah(expense)}${moved} dari ${rupiah(income)} · ${when}`
         : `Belum ada pemasukan di siklus ini · ${when}`}</span>
     </section>
     <div class="tiles">
@@ -523,7 +526,7 @@ async function renderAdd(preset = {}) {
   function estimateUnits() {
     const a = trackedAsset();
     const est = document.getElementById('units-est');
-    const n = parseRupiah(form.amount.value);
+    const n = hitungNominal(form.amount.value);
     if (unitMode()) {
       const q = parseUnits();
       est.textContent = q > 0 ? `≈ ${rupiah(Math.round(q * a.unit_price))} pada harga pasar terakhir. Rupiah dicatat otomatis.` : 'Isi jumlah asetnya saja, tanpa nominal Rupiah.';
@@ -551,10 +554,7 @@ async function renderAdd(preset = {}) {
     syncUnits();
   }));
   form.from_emergency?.addEventListener('change', sync);
-  form.amount.addEventListener('input', () => {
-    const n = parseRupiah(form.amount.value);
-    form.amount.value = n ? rupiah(n) : '';
-  });
+  attachAmountPad(form.amount);
   sync();
   syncUnits();
   if (edit) {
@@ -589,7 +589,7 @@ async function renderAdd(preset = {}) {
     err.hidden = true;
     const fail = (msg, el) => { err.textContent = msg; err.hidden = false; el?.focus(); };
     const byUnit = unitMode();
-    const amount = byUnit ? Math.round(parseUnits() * trackedAsset().unit_price) : parseRupiah(form.amount.value);
+    const amount = byUnit ? Math.round(parseUnits() * trackedAsset().unit_price) : hitungNominal(form.amount.value);
     if (byUnit && !(parseUnits() > 0)) return fail('Isi jumlah asetnya (desimal pakai koma).', unitsEl);
     if (!amount) return fail(byUnit ? 'Jumlahnya terlalu kecil untuk harga saat ini.' : 'Isi jumlahnya dulu.', byUnit ? unitsEl : form.amount);
     if (!form.trx_date.value) return fail('Isi tanggalnya.', form.trx_date);
@@ -744,7 +744,7 @@ async function renderBills() {
     const f = dlg.querySelector('form');
     const amt = f.querySelector('#pay-amount');
     const err = f.querySelector('#pay-err');
-    amt.addEventListener('input', () => { const n = parseRupiah(amt.value); amt.value = n ? rupiah(n) : ''; });
+    attachAmountPad(amt);
     f.querySelector('#pay-cancel').addEventListener('click', () => dlg.close());
     f.querySelector('#pay-skip').addEventListener('click', async () => {
       await api(`/api/bills/occurrences/${o.id}/skip`, { method: 'POST', body: { skipped: true } });
@@ -754,7 +754,7 @@ async function renderBills() {
     });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const amount = parseRupiah(amt.value);
+      const amount = hitungNominal(amt.value);
       if (!amount) { err.textContent = 'Isi jumlahnya.'; err.hidden = false; amt.focus(); return; }
       const submit = f.querySelector('[type="submit"]');
       submit.disabled = true;
@@ -866,7 +866,7 @@ async function renderBillForm(id) {
   categoryPicker(f.querySelector('#b-cat'));
   accountPicker(f.querySelector('#b-acc'), 'Dibayar dari');
   const amt = f.querySelector('#b-amount');
-  amt.addEventListener('input', () => { const n = parseRupiah(amt.value); amt.value = n ? rupiah(n) : ''; });
+  attachAmountPad(amt);
   if (!bill) f.querySelector('#b-name').focus();
 
   let sched = v.interval_days ? 'interval' : 'monthly';
@@ -887,7 +887,7 @@ async function renderBillForm(id) {
     if (!name) return fail('Isi nama tagihan.', f.querySelector('#b-name'));
     const body = {
       name,
-      default_amount: parseRupiah(amt.value),
+      default_amount: hitungNominal(amt.value),
       is_variable: f.querySelector('#b-variable').checked,
       due_dom: sched === 'monthly' ? Number(f.querySelector('#b-due').value) : null,
       interval_days: sched === 'interval' ? Number(f.querySelector('#b-interval').value) : null,
@@ -1188,7 +1188,7 @@ async function renderSavings() {
         <p class="tile-label" id="m-hint"></p>
         ${tracked ? '' : `<label class="card rows"><span class="row toggle">
           <span class="text"><span>Catat juga sebagai Tabung</span>
-            <span class="hint">Nilai pasar hari ini, dari rekening utama. Menambah "Ditabung" siklus ini dan mengurangi saldo rekening utama.</span></span>
+            <span class="hint">Nilai pasar hari ini, dari rekening utama. Tidak mengurangi sisa anggaran, tetapi mengurangi saldo rekening utama di Cek saldo.</span></span>
           <input type="checkbox" id="m-deposit" checked></span></label>`}
       </div>
       <p class="tile-label">Total setoran ${rupiah(a.net_invested)}${a.as_of_date ? ` · nilai per ${esc(tanggal(a.as_of_date))}` : ''}</p>
@@ -1220,7 +1220,7 @@ async function renderSavings() {
       f.querySelector('#mode-manual').hidden = mode !== 'manual';
       f.querySelector('#mode-market').hidden = mode !== 'market';
     }));
-    amt.addEventListener('input', () => { const n = parseRupiah(amt.value); amt.value = amt.value.trim() ? rupiah(n) : ''; });
+    attachAmountPad(amt);
     f.querySelector('#v-cancel').addEventListener('click', () => dlg.close());
     if (tracked) {
       let adj = 'buy';
@@ -1244,13 +1244,14 @@ async function renderSavings() {
         refreshNote();
       }));
       qEl.addEventListener('input', refreshNote);
-      aEl.addEventListener('input', () => { const n = parseRupiah(aEl.value); aEl.value = aEl.value.trim() ? rupiah(n) : ''; refreshNote(); });
+      attachAmountPad(aEl);
+      aEl.addEventListener('input', refreshNote);
       refreshNote();
       f.querySelector('#a-go').addEventListener('click', async () => {
         const err = f.querySelector('.error');
         err.hidden = true;
         const q = parseQ();
-        const amount = aEl.value.trim() ? parseRupiah(aEl.value) : Math.round(q * (a.unit_price ?? 0));
+        const amount = aEl.value.trim() ? hitungNominal(aEl.value) : Math.round(q * (a.unit_price ?? 0));
         try {
           if (!(q > 0)) throw new Error('Isi jumlah unit yang lebih dari 0 (desimal pakai koma).');
           if (!(amount >= 1)) throw new Error('Rupiah tidak bisa dihitung: isi sendiri jumlah Rupiahnya.');
@@ -1292,7 +1293,7 @@ async function renderSavings() {
           const raw = amt.value.trim();
           await api(`/api/savings/${a.account_id}/value`, {
             method: 'PUT',
-            body: { current_value: raw ? parseRupiah(raw) : null },
+            body: { current_value: raw ? hitungNominal(raw) : null },
           });
           dlg.close();
           meta = null;
@@ -1395,7 +1396,7 @@ async function renderReport() {
         <div class="row"><span class="label">Pengeluaran besar</span><span class="value">${rupiah(r.extra.one_off)}</span></div>
       </div>
       <a class="see-all start" href="#/cek-saldo">Cek saldo: cari catatan yang terlewat</a>
-      <p class="tile-label">Tabung dan pelunasan rekening darurat tidak dihitung sebagai pengeluaran. Penarikan rekening darurat termasuk pengeluaran. Tekan kategori untuk melihat semua transaksinya.</p>
+      <p class="tile-label">Tabung dan pelunasan rekening darurat tidak dihitung sebagai pengeluaran, tetapi tabungan (dikurangi yang ditarik) mengurangi Sisa. Penarikan rekening darurat termasuk pengeluaran. Tekan kategori untuk melihat semua transaksinya.</p>
     </div>
     ${tabbar('#/laporan')}
   </div>`;
@@ -1992,10 +1993,7 @@ async function renderBalance() {
   const f = document.getElementById('bc-form');
   const amt = f.querySelector('#bc-amount');
   const err = document.getElementById('bc-err');
-  amt.addEventListener('input', () => {
-    const digits = amt.value.replace(/\D/g, '');
-    amt.value = digits === '' ? '' : rupiah(Number(digits)); // "0" tetap valid: Rp 0
-  });
+  attachAmountPad(amt);
 
   f.querySelector('#bc-account')?.addEventListener('change', (e) => { balanceAccount = e.target.value; renderBalance(); });
   f.querySelector('#bc-remind').addEventListener('change', async (e) => {
@@ -2011,7 +2009,7 @@ async function renderBalance() {
     const btn = f.querySelector('[type="submit"]');
     btn.disabled = true;
     try {
-      const { check } = await api('/api/balance-checks', { method: 'POST', body: { account_id: d.account.id, actual: parseRupiah(amt.value) } });
+      const { check } = await api('/api/balance-checks', { method: 'POST', body: { account_id: d.account.id, actual: hitungNominal(amt.value) } });
       toast(check.baseline ? 'Saldo awal dicatat.' : check.diff === 0 ? 'Pas, semua tercatat.' : `Selisih ${rupiah(check.diff)}.`, { warn: !check.baseline && check.diff < 0 });
       renderBalance();
     } catch (ex) { btn.disabled = false; err.textContent = ex.message; err.hidden = false; }

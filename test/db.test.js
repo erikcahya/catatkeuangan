@@ -182,7 +182,7 @@ test('ringkasan beranda: pemasukan, pengeluaran, darurat, tabungan', { skip }, a
   assert.equal(s.restricted, false);
   assert.equal(s.cycle.label, '25 Okt – 24 Nov 2026');
   // Pengeluaran siklus ini: 250rb + 100rb + 210rb (makan) + 1,2jt (darurat). Transfer 500rb tidak dihitung.
-  assert.deepEqual(s.totals, { income: 25000000, expense: 1760000, remaining: 23240000 });
+  assert.deepEqual(s.totals, { income: 25000000, expense: 1760000, saved: 500000, remaining: 22740000 });
   assert.deepEqual(s.emergency, { name: 'Rekening darurat', target: 10000000, open_debt: 1200000, filled: 8800000 });
   assert.equal(s.savings.deposited, 500000); // transfer ke Emas
   assert.equal(s.bills.count, 0);

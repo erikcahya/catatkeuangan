@@ -1,4 +1,5 @@
 import { HttpError } from '../lib/errors.js';
+import { netSaved } from '../lib/saved.js';
 import { cycleEnd, cycleLabel, cycleStart, isValidDate, todayJakarta } from '../lib/dates.js';
 
 /**
@@ -70,6 +71,7 @@ export default async function reportRoutes(app) {
     const sum = (rows) => rows.reduce((s, r) => s + r.total, 0);
     const totalIncome = sum(income);
     const totalExpense = sum(expense);
+    const saved = await netSaved(pool, u.household_id, start); // tabungan bersih ikut mengurangi sisa
     const list = cycles.rows.some((c) => c.start === current)
       ? cycles.rows
       : [{ start: current, label: cycleLabel(current) }, ...cycles.rows];
@@ -77,7 +79,7 @@ export default async function reportRoutes(app) {
     return {
       cycle: { start, end: cycleEnd(start), label: cycleLabel(start) },
       cycles: list.sort((a, b) => (a.start < b.start ? 1 : -1)),
-      totals: { income: totalIncome, expense: totalExpense, remaining: totalIncome - totalExpense },
+      totals: { income: totalIncome, expense: totalExpense, saved, remaining: totalIncome - totalExpense - saved },
       // Nilai semua rekening aset sekarang (bukan per siklus): dari harga pasar atau nilai manual.
       extra: { ...extra.rows[0], ...(await pool.query(
         `select coalesce(sum(h.current_value), 0) as asset_value, count(h.current_value)::int as asset_valued

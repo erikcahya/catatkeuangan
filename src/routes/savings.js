@@ -1,6 +1,7 @@
 import { HttpError } from '../lib/errors.js';
 import { cycleEnd, cycleLabel, cycleStart, isValidDate, todayJakarta } from '../lib/dates.js';
 import { SOURCES } from '../lib/market.js';
+import { OPENING_NOTE } from '../lib/saved.js';
 import { withTx } from '../db.js';
 import { ensureCycle } from '../lib/cycles.js';
 
@@ -217,8 +218,8 @@ export default async function savingsRoutes(app) {
       const cycleId = await ensureCycle(c, u.household_id, cycleStart(today, u.payday_dom));
       await c.query(
         `insert into trx (account_id, to_account_id, category_id, cycle_id, user_id, trx_date, kind, amount, note)
-         values ($1, $2, null, $3, $4, $5, 'transfer', $6, 'Modal awal aset (nilai pasar saat mulai dilacak)')`,
-        [from.id, assetId, cycleId, u.id, today, amount],
+         values ($1, $2, null, $3, $4, $5, 'transfer', $6, $7)`,
+        [from.id, assetId, cycleId, u.id, today, amount, OPENING_NOTE],
       );
       return { amount, from_account_id: from.id };
     });

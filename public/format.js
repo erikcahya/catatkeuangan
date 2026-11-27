@@ -14,6 +14,39 @@ export function parseRupiah(s) {
   return digits ? Number(digits) : 0;
 }
 
+/** "15.000 + 3.900 − 2.000" -> 16900. Tanpa tanda hitung sama dengan parseRupiah; hasil di bawah nol -> 0. */
+export function hitungNominal(s) {
+  let total = 0;
+  let sign = 1;
+  for (const part of String(s ?? '').replace(/−/g, '-').split(/([+-])/)) {
+    if (part === '+') sign = 1;
+    else if (part === '-') sign = -1;
+    else total += sign * parseRupiah(part);
+  }
+  return Math.max(0, total);
+}
+
+/** Rapikan isi kolom nominal: angka biasa jadi "Rp 15.000", hitungan jadi "15.000 + 3.900". */
+export function formatNominal(s) {
+  const text = String(s ?? '').replace(/−/g, '-');
+  if (!/[+-]/.test(text)) {
+    return /\d/.test(text) ? rupiah(parseRupiah(text)) : ''; // "0" tetap Rp 0 (mis. saldo kosong)
+  }
+  const tokens = [];
+  for (const part of text.split(/([+-])/)) {
+    if (part === '+' || part === '-') {
+      const sign = part === '+' ? '+' : '−';
+      if (!tokens.length) continue; // tanda di depan diabaikan
+      if (/^[+−]$/.test(tokens.at(-1))) tokens[tokens.length - 1] = sign; // tanda berurutan: yang terakhir dipakai
+      else tokens.push(sign);
+    } else if (/\d/.test(part)) {
+      tokens.push(rupiah(parseRupiah(part)).slice(3));
+    }
+  }
+  // Tanpa spasi di ujung, supaya tombol hapus di papan ketik bisa membuang tanda yang terakhir.
+  return tokens.join(' ');
+}
+
 /** "2026-12-16" -> "16 Des 2026" */
 export function tanggal(s) {
   const [y, m, d] = s.split('-').map(Number);

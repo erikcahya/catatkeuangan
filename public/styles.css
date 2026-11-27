@@ -93,6 +93,14 @@ a { color: var(--primary); text-decoration: none; }
 }
 .row > label, .row > .label { color: var(--muted); flex: none; }
 .row input[type="text"] { cursor: text; }
+.amount-pad { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.amount-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.amount-keys button {
+  min-height: 44px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg);
+  font-size: 16px; font-weight: 600; cursor: pointer; touch-action: manipulation; user-select: none;
+}
+.amount-keys button:active { background: var(--track); }
+.amount-total { font-size: 14px; font-weight: 600; color: var(--primary); }
 .adj { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .adj .row { padding: 0; }
 .row select, .row input[type="date"], .row input[type="text"], .row .value {
