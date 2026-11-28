@@ -25,7 +25,6 @@ const toastEl = document.getElementById('toast');
 let meta = null; // { user, today, cycle, accounts, categories }
 
 const ICON = {
-  close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
   chevron: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
@@ -373,10 +372,7 @@ async function renderAdd(preset = {}) {
 
   app.innerHTML = `<form class="screen" id="add-form" novalidate>
     <div class="screen-body">
-      <div class="topbar">
-        <h1 class="title">${esc(preset.title ?? 'Tambah transaksi')}</h1>
-        <a class="icon-btn" href="${back}" aria-label="Tutup">${ICON.close}</a>
-      </div>
+      ${backHeader('', preset.title ?? 'Tambah transaksi', back)}
       ${lockKind ? '' : `<div class="segmented${kinds.length === 2 ? ' two' : kinds.length === 4 ? ' four' : ''}" role="group" aria-label="Jenis transaksi">
         ${kinds.map(([k, label]) =>
           `<button type="button" data-kind="${k}" aria-pressed="${k === state.kind}">${label}</button>`).join('')}
@@ -646,10 +642,11 @@ function billDue(o, today) {
   return { text: `Jatuh tempo ${tgl}`, cls: 'tile-label' };
 }
 
-function backHeader(eyebrow, title, href = '#/') {
+function backHeader(eyebrow, title, href = '#/', action = '') {
   return `<div class="topbar start">
     <a class="icon-btn" href="${href}" aria-label="Kembali">${ICON.back}</a>
-    <div><div class="eyebrow">${esc(eyebrow)}</div><h1 class="title">${esc(title)}</h1></div>
+    <div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h1 class="title">${esc(title)}</h1></div>
+    ${action}
   </div>`;
 }
 
@@ -946,7 +943,7 @@ async function renderEmergency() {
 
   app.innerHTML = `<div class="screen">
     <div class="screen-body">
-      <div><div class="eyebrow">Siklus ${esc(m.cycle.label)}</div><h1 class="title">${esc(e.account.name)}</h1></div>
+      ${backHeader(`Siklus ${m.cycle.label}`, e.account.name)}
       <section class="card emergency-hero">
         <span class="warn-text">Saldo bulan ini</span>
         <span class="big-amount">${rupiah(e.filled)}</span>
@@ -1390,7 +1387,7 @@ async function renderReport() {
 
   app.innerHTML = `<div class="screen">
     <div class="screen-body">
-      <h1 class="title">Laporan siklus</h1>
+      ${backHeader('', 'Laporan siklus')}
       ${cycleChips(r.cycles.map((c) => ({ ...c, label: short(c) })), r.cycle.start)}
       <div class="tiles three">
         <div class="tile"><span class="tile-label">Masuk</span><span class="tile-value small in">${rupiahSingkat(income)}</span></div>
@@ -1510,11 +1507,8 @@ async function renderTransactions() {
 
   app.innerHTML = `<div class="screen">
     <div class="screen-body">
-      <div class="topbar">
-        <h1 class="title">Transaksi</h1>
-        <button type="button" class="icon-btn${trxFilter ? ' is-active' : ''}" id="f-open"
-          aria-label="Filter tanggal${trxFilter ? ` (aktif: ${esc(filterText)})` : ''}" aria-haspopup="dialog">${ICON.filter}</button>
-      </div>
+      ${backHeader('', 'Transaksi', '#/', `<button type="button" class="icon-btn${trxFilter ? ' is-active' : ''}" id="f-open"
+        aria-label="Filter tanggal${trxFilter ? ` (aktif: ${esc(filterText)})` : ''}" aria-haspopup="dialog">${ICON.filter}</button>`)}
       ${trxFilter ? `<div><button type="button" class="filter-chip" id="f-clear"
         aria-label="Hapus filter ${esc(filterText)}">${esc(filterText)} ${ICON.x}</button></div>` : ''}
       <div id="trx-groups"></div>
