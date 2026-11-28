@@ -82,6 +82,7 @@ a { color: var(--primary); text-decoration: none; }
 .card:focus-within { border-color: var(--primary); }
 
 .rows > * + * { border-top: 1px solid var(--border); }
+#row-category[hidden] + * { border-top: none; } /* Tabung/Tarik: Catatan jadi baris pertama */
 .row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 10px 16px; min-height: 48px; font-size: 14px;

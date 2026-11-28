@@ -398,6 +398,10 @@ async function renderAdd(preset = {}) {
           <label for="category">Kategori</label>
           <select id="category" name="category"></select>
         </div>
+        <div class="field" id="row-note">
+          <label for="note">Catatan</label>
+          <input id="note" name="note" maxlength="300" autocomplete="off" placeholder="Contoh: Listrik">
+        </div>
         <div class="row" id="row-account">
           <label for="account" id="account-label">Dari rekening</label>
           <select id="account" name="account">${options(spendable, spendable[0]?.id)}</select>
@@ -414,18 +418,10 @@ async function renderAdd(preset = {}) {
           <label for="trx_date">Tanggal</label>
           <input id="trx_date" name="trx_date" type="date" value="${esc(m.today)}" required>
         </div>
-        <div class="row">
-          <span class="label">Dicatat oleh</span>
-          <span class="value">${esc(edit ? edit.recorded_by : m.user.name)}</span>
-        </div>
         ${edit?.updated_by ? `<div class="row">
           <span class="label">Terakhir diubah oleh</span>
           <span class="value">${esc(edit.updated_by)}</span>
         </div>` : ''}
-      </div>
-      <div class="card field">
-        <label for="note">Catatan</label>
-        <input id="note" name="note" maxlength="300" autocomplete="off" placeholder="Contoh: Listrik">
       </div>
       <div class="card rows" id="expense-toggles">
         <label class="row toggle">
