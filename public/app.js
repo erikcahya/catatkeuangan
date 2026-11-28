@@ -280,21 +280,20 @@ async function renderHome() {
   ]);
   const items = list.items;
 
-  const cyclePicker = s.restricted ? '' : `<label class="icon-btn picker" title="Ganti siklus">
-      ${ICON.chevron}
-      <select id="cycle-select" aria-label="Ganti siklus">
+  // Judul siklus sekaligus pemilih periode: <select> tembus pandang menutupi tanggalnya.
+  const cycleHead = `<div class="cycle-head${s.restricted ? '' : ' picker'}">
+      <div class="eyebrow">Siklus gajian</div>
+      <h1 class="title">${esc(s.cycle.label)}${s.restricted ? '' : ICON.chevron}</h1>
+      ${s.restricted ? '' : `<select id="cycle-select" aria-label="Ganti siklus">
         ${s.cycles.map((c) => `<option value="${esc(c.start)}"${c.start === s.cycle.start ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}
-      </select>
-    </label>`;
+      </select>`}
+    </div>`;
 
   app.innerHTML = `<div class="screen">
     <div class="screen-body home">
       <div class="topbar">
-        <div><div class="eyebrow">Siklus gajian</div><h1 class="title">${esc(s.cycle.label)}</h1></div>
-        <div class="topbar-actions">
-          <a class="icon-btn" href="#/anggota" title="Pengaturan" aria-label="Pengaturan, login sebagai ${esc(m.user.name)}">${ICON.gear}</a>
-          ${cyclePicker}
-        </div>
+        ${cycleHead}
+        <a class="icon-btn" href="#/anggota" title="Pengaturan" aria-label="Pengaturan, login sebagai ${esc(m.user.name)}">${ICON.gear}</a>
       </div>
       ${balanceBanner(s)}
       ${s.restricted ? '' : cycleCard(s)}

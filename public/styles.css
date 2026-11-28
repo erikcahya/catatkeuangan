@@ -175,7 +175,6 @@ a { color: var(--primary); text-decoration: none; }
 .dock .footer .btn-text { flex: none; width: auto; padding: 0 8px; }
 
 /* Layar sempit (ponsel kecil, 320-360 px) */
-.home .topbar-actions { flex: none; }
 @media (max-width: 360px) {
   .screen-body { padding-left: 16px; padding-right: 16px; }
   .home .title { font-size: 17px; }
@@ -199,13 +198,15 @@ a { color: var(--primary); text-decoration: none; }
 
 /* ---------- Beranda ---------- */
 .home { gap: 12px; }
-.topbar-actions { display: flex; gap: 8px; }
 .picker { position: relative; overflow: hidden; }
 .picker select {
   position: absolute; inset: 0; width: 100%; height: 100%;
   opacity: 0; cursor: pointer; font-size: 16px;
 }
 .picker:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cycle-head { border-radius: 8px; }
+.cycle-head .title { display: flex; align-items: center; gap: 4px; }
+.cycle-head .title svg { flex: none; color: var(--muted); }
 
 .hero {
   background: var(--primary-dark); color: #fff; border-radius: 16px;
