@@ -1,6 +1,7 @@
 // Helper tampilan. Dipakai di browser dan dites dari Node.
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 /** 520000 -> "Rp 520.000" */
 export function rupiah(n) {
@@ -51,6 +52,12 @@ export function formatNominal(s) {
 export function tanggal(s) {
   const [y, m, d] = s.split('-').map(Number);
   return `${d} ${BULAN[m - 1]} ${y}`;
+}
+
+/** "2026-11-28" -> "Sab, 28 Nov" */
+export function hariTanggal(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return `${HARI[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d} ${BULAN[m - 1]}`;
 }
 
 /** Escape teks untuk disisipkan ke HTML. */

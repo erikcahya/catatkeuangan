@@ -1,5 +1,5 @@
 import {
-  rupiah, rupiahSingkat, parseRupiah, hitungNominal, tanggal, tanggalPendek, selisihHari, esc,
+  rupiah, rupiahSingkat, parseRupiah, hitungNominal, tanggal, tanggalPendek, hariTanggal, selisihHari, esc,
 } from './format.js';
 import { attachAmountPad } from './amountpad.js';
 import {
@@ -1341,6 +1341,30 @@ function bindChips(root, current, rerender) {
   root.querySelector('.chip[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
+/** Laporan: berapa hari tiap kategori melewati batas hariannya, beserta tanggalnya. */
+function overrunCard(list) {
+  const SHOWN = 5;
+  const lines = (items) => `<ul class="over-list">${items.map((x) => `<li>
+      <span class="over-day"><span>${esc(hariTanggal(x.date))}</span>
+        <span class="tile-label">${rupiah(x.total)} dari ${rupiah(x.limit)}</span></span>
+      <span class="over-amount">+${rupiah(x.over)}</span>
+    </li>`).join('')}</ul>`;
+  return `<section class="card report" aria-label="Budget harian">
+    <h2 class="daily-title">Budget harian</h2>
+    ${list.map((c) => `<div class="over-cat">
+      <span class="cat-name">${categoryBadge(c.category_name, 'sm')}${esc(c.category_name)}</span>
+      ${c.over_days
+        ? `<span class="daily-warn">Lewat batas ${c.over_days} dari ${c.days} hari</span>
+          <span class="tile-label">Total kelebihan ${rupiah(c.over_total)}</span>
+          ${lines(c.items.slice(0, SHOWN))}
+          ${c.items.length > SHOWN ? `<details class="over-more"><summary>Lihat ${c.items.length - SHOWN} hari lainnya</summary>${lines(c.items.slice(SHOWN))}</details>` : ''}`
+        : `<span class="tile-label">Tidak ada hari yang lewat batas (${c.days} hari dihitung).</span>`}
+    </div>`).join('')}
+    <span class="tile-label">Dibandingkan dengan batas harian yang berlaku sekarang.</span>
+    <a class="see-all start" href="#/budget-harian">Atur batas harian</a>
+  </section>`;
+}
+
 async function renderReport() {
   const m = await loadMeta();
   if (!m.user.can_view_reports) { location.hash = '#/transaksi'; return; }
@@ -1383,6 +1407,7 @@ async function renderReport() {
           ? `<ul class="cats">${r.expense_by_category.map(catRow).join('')}</ul>`
           : '<p class="empty">Belum ada pengeluaran di siklus ini.</p>'}
       </section>
+      ${r.daily_overruns?.length ? overrunCard(r.daily_overruns) : ''}
       ${r.income_by_category.length ? `<section class="card report">
         <h2 class="daily-title">Pemasukan</h2>
         <ul class="cats">${r.income_by_category.map((c) => `<li><a class="cat-line link" href="#/laporan/kategori/${esc(c.category_id)}">

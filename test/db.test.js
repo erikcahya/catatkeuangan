@@ -907,6 +907,38 @@ test('anggaran: standar per kategori tampil di laporan, batas harian bisa diatur
     payload: { category_id: cat['Hiburan'], weekday: 1, weekend: 1 } })).statusCode, 403);
 });
 
+test('laporan: hari yang melewati batas harian dihitung per siklus', { skip }, async () => {
+  const food = cat['Makan dan Minum'];
+  const spend = async (amount, trx_date) => {
+    const r = await post({ kind: 'expense', amount, trx_date, account_id: acc['Rek. utama'], category_id: food });
+    assert.equal(r.statusCode, 201, r.body);
+    return r.json().item.id;
+  };
+  const putDaily = (payload) => app.inject({ method: 'PUT', url: '/api/budgets/daily', cookies: { sid }, payload });
+  const overruns = async (start) => (await app.inject({ url: `/api/report?cycle=${start}`, cookies: { sid } })).json().daily_overruns;
+
+  await spend(200000, '2025-03-03'); // Senin: dua catatan dijumlahkan -> lewat 50rb
+  await spend(150000, '2025-03-03');
+  await spend(200000, '2025-03-08'); // Sabtu: pas di batas, tidak lewat
+  await spend(260000, '2025-03-09'); // Minggu: lewat 60rb
+  await spend(300001, '2025-03-24'); // hari terakhir siklus
+  await spend(999000, '2025-03-25'); // siklus berikutnya
+  const gone = await spend(900000, '2025-03-04');
+  await app.inject({ method: 'DELETE', url: `/api/trx/${gone}`, cookies: { sid } });
+  await putDaily({ category_id: cat['Hiburan'], weekday: null, weekend: 400000 });
+
+  const d = await overruns('2025-02-25');
+  assert.deepEqual(d.map((c) => [c.category_name, c.days, c.over_days, c.over_total]),
+    [['Hiburan', 8, 0, 0], ['Makan dan Minum', 28, 3, 110001]]);
+  assert.deepEqual(d[1].items.map((x) => [x.date, x.day_type, x.total, x.limit, x.over]), [
+    ['2025-03-24', 'weekday', 300001, 300000, 1],
+    ['2025-03-09', 'weekend', 260000, 200000, 60000],
+    ['2025-03-03', 'weekday', 350000, 300000, 50000],
+  ]);
+  assert.deepEqual(await overruns('2030-01-25'), []); // belum mulai
+  await putDaily({ category_id: cat['Hiburan'], weekday: null, weekend: null });
+});
+
 test('tarik tabungan: transfer dari rekening aset, bisa diubah dari pemasukan', { skip }, async () => {
   const m = (await app.inject({ url: '/api/meta', cookies: { sid } })).json();
   const before = (await app.inject({ url: '/api/savings', cookies: { sid } })).json().assets.find((a) => a.name === 'Kripto');

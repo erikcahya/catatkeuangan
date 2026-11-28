@@ -391,6 +391,13 @@ dialog.sheet { max-height: 90dvh; overflow-y: auto; }
 .facts .row > .label { flex: 1 1 auto; min-width: 0; }
 .facts .row .value { flex: none; max-width: none; white-space: nowrap; }
 .date-head { font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0 0; }
+.over-cat { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.over-list { list-style: none; margin: 0; padding: 0; width: 100%; }
+.over-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.over-day { display: flex; flex-direction: column; min-width: 0; }
+.over-amount { flex: none; white-space: nowrap; font-weight: 600; color: var(--danger); }
+.over-more { width: 100%; }
+.over-more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--primary); }
 a.cat-head { text-decoration: none; }
 .cat-right { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .cat-line.link { color: var(--text); min-height: 44px; align-items: center; }
