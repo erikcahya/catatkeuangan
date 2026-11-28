@@ -56,11 +56,6 @@ a { color: var(--primary); text-decoration: none; }
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer;
 }
-.avatar {
-  width: 44px; height: 44px; flex: none; border-radius: 22px; border: none;
-  background: var(--primary); color: var(--on-primary);
-  font-weight: 600; cursor: pointer;
-}
 
 /* Pilihan jenis transaksi */
 .segmented {
@@ -180,11 +175,10 @@ a { color: var(--primary); text-decoration: none; }
 .dock .footer .btn-text { flex: none; width: auto; padding: 0 8px; }
 
 /* Layar sempit (ponsel kecil, 320-360 px) */
-.home .topbar { flex-wrap: wrap; }
-.home .topbar > div:first-child { flex: 1 1 190px; }
-.home .topbar-actions { margin-left: auto; }
+.home .topbar-actions { flex: none; }
 @media (max-width: 360px) {
   .screen-body { padding-left: 16px; padding-right: 16px; }
+  .home .title { font-size: 17px; }
   .tile-value { font-size: 14px; }
   .hero-amount { font-size: 30px; }
   .segmented.four button { font-size: 12px; }
@@ -412,14 +406,8 @@ a.cat-head { text-decoration: none; }
 }
 
 /* ---------- Anggota keluarga ---------- */
-.avatar-pill {
-  display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px 0 6px; flex: none;
-  border-radius: 22px; border: 1px solid var(--border-strong); background: var(--surface);
-  color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none;
-}
-.avatar-pill .avatar { width: 32px; height: 32px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; }
+a.icon-btn { text-decoration: none; }
 .topbar > div:first-child { min-width: 0; }
-a.avatar { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .member { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .member-name { font-size: 15px; font-weight: 600; }
 .perms { display: flex; flex-wrap: wrap; gap: 6px; }
