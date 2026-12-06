@@ -63,6 +63,7 @@ Ditandai: **[pasti]** = disebut langsung oleh pemilik; **[asumsi]** = tafsiran s
 - Tabel `daily_budget`. Total hari ini adalah jumlah transaksi pengeluaran kategori itu pada tanggal tersebut yang belum dihapus.
 - Batas harian bisa diatur dari Pengaturan (ikon roda gigi di Beranda) > Batas budget harian: per kategori pengeluaran, hari kerja dan akhir pekan terpisah, boleh salah satu kosong.
 - Laporan menampilkan, per kategori yang punya batas harian, berapa hari lewat batas di siklus terpilih, total kelebihannya, dan daftar tanggalnya (diputuskan 28 Nov 2026). Siklus berjalan dihitung sampai hari ini; hari tanpa batas tidak dihitung. Riwayat batas tidak disimpan, jadi hari lama dinilai dengan batas yang berlaku sekarang.
+- Ekspor CSV untuk spreadsheet dan arsip pribadi (6 Des 2026): `GET /api/export.csv` (semua) atau `?cycle=` (satu siklus), dari Laporan dan Pengaturan. Jumlah bertanda (pengeluaran negatif); teks yang diawali `= + - @` diberi tanda petik supaya tidak dibaca sebagai rumus. Cadangan database: harian 14 hari, ditambah satu per bulan selama 2 tahun (`deploy/backup.sh`).
 - **Anggaran per kategori**: Pengaturan > Anggaran per kategori. Disimpan di `budget_default` (satu nilai per kategori, per siklus gajian) dan berlaku untuk semua siklus, termasuk yang lama; baris di tabel `budget` (per siklus) bila ada menimpanya. Tampil di Laporan sebagai "terpakai / anggaran". Hanya anggota yang boleh melihat laporan yang bisa mengaturnya.
 - **[asumsi]** Hari kerja = Senin sampai Jumat, dihitung dengan zona waktu Asia/Jakarta.
 

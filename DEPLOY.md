@@ -108,9 +108,20 @@ sudo crontab -e                                              # tambahkan baris b
 0 2 * * * /opt/catatkeuangan/deploy/backup.sh >> /var/log/catatkeuangan-backup.log 2>&1
 ```
 
-Cadangan disimpan di `/var/backups/catatkeuangan` (14 hari terakhir). Itu **belum cukup**: bila VPS hilang,
-cadangannya ikut hilang. Salin berkala ke komputer Anda, mis. `scp -r USER@IP_VPS:/var/backups/catatkeuangan .`
-(butuh akses baca; atau atur `rsync` dari komputer Anda).
+Cadangan disimpan di `/var/backups/catatkeuangan`: harian (`catatkeuangan-TANGGAL.dump`, 14 hari terakhir) dan
+satu per bulan (`bulanan-2026-12.dump` = salinan pertama bulan itu, disimpan 2 tahun). Itu **belum cukup**: bila
+VPS hilang, cadangannya ikut hilang. Salin berkala ke komputer Anda. Berkas bulanan saja, dari PowerShell:
+
+```powershell
+# di VPS dulu (sekali): berkas cadangan hanya bisa dibaca root
+#   sudo sh -c 'cp /var/backups/catatkeuangan/bulanan-*.dump /tmp/ && chown $SUDO_USER /tmp/bulanan-*.dump'
+scp "USER@IP_VPS:/tmp/bulanan-*.dump" C:\Users\erick\cadangan\
+```
+
+Untuk spreadsheet tidak perlu SSH: di aplikasi, **Laporan > Unduh siklus ini ke spreadsheet (CSV)** (satu siklus
+gajian) atau **Pengaturan > Unduh semua transaksi (CSV)**. Buka di Google Sheets (File > Impor > Unggah) atau Excel
+(Data > Dari Teks/CSV; Excel berbahasa Indonesia sering mengira pemisahnya titik koma). Jumlah pengeluaran bernilai
+negatif. Hanya anggota yang boleh melihat laporan yang bisa mengunduh.
 
 Memulihkan dari cadangan (ke database yang sudah ada isinya, ini **menimpa** data sekarang):
 
