@@ -14,6 +14,7 @@ import reportRoutes from './routes/report.js';
 import memberRoutes from './routes/members.js';
 import budgetRoutes from './routes/budgets.js';
 import balanceRoutes from './routes/balance.js';
+import exportRoutes from './routes/export.js';
 import { quote as marketQuote } from './lib/market.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
@@ -58,6 +59,7 @@ export function buildApp({ pool, logger = true, quote = marketQuote } = {}) {
   app.register(memberRoutes);
   app.register(budgetRoutes);
   app.register(balanceRoutes);
+  app.register(exportRoutes);
 
   // Pemeriksaan kesehatan untuk Docker/pemantau: tanpa login dan tanpa data, hanya memastikan database hidup.
   app.get('/healthz', async () => {

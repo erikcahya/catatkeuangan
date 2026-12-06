@@ -939,6 +939,33 @@ test('laporan: hari yang melewati batas harian dihitung per siklus', { skip }, a
   await putDaily({ category_id: cat['Hiburan'], weekday: null, weekend: null });
 });
 
+test('ekspor CSV: satu siklus atau semua, hanya untuk yang boleh melihat laporan', { skip }, async () => {
+  const get = (url, cookie = sid) => app.inject({ url, cookies: { sid: cookie } });
+  const r = await post({ kind: 'expense', amount: 12345, trx_date: '2025-03-05', account_id: acc['Rek. utama'],
+    category_id: cat['Hiburan'], note: '=1+1, "bonus"' });
+  assert.equal(r.statusCode, 201, r.body);
+
+  const one = await get('/api/export.csv?cycle=2025-02-25');
+  assert.equal(one.statusCode, 200);
+  assert.match(one.headers['content-type'], /^text\/csv/);
+  assert.match(one.headers['content-disposition'], /catatkeuangan-siklus-2025-02-25\.csv/);
+  const lines = one.body.replace(/^﻿/, '').trim().split('\r\n');
+  assert.match(lines[0], /^Tanggal,Jenis,/);
+  assert.ok(lines.includes(`2025-03-05,Pengeluaran,Hiburan,"'=1+1, ""bonus""",Rek. utama,,-12345,,2025-02-25,Erik,`), one.body);
+  assert.ok(lines.slice(1).every((l) => l.split(',')[0] >= '2025-02-25' && l.split(',')[0] <= '2025-03-24'), 'hanya siklus itu');
+  assert.ok(!lines.some((l) => l.startsWith('2025-03-25')), 'siklus berikutnya tidak ikut');
+
+  const all = await get('/api/export.csv');
+  assert.ok(all.body.split('\r\n').length > lines.length);
+  assert.equal((await get('/api/export.csv?cycle=2025-03-01')).statusCode, 400); // bukan awal siklus
+
+  const anak = (await pool.query(`select id from app_user where role = 'anak'`)).rows[0];
+  const token = newSessionToken();
+  await pool.query(`insert into session (token_hash, user_id, expires_at) values ($1, $2, now() + interval '1 day')`, [hashToken(token), anak.id]);
+  assert.equal((await get('/api/export.csv', token)).statusCode, 403);
+  assert.equal((await app.inject({ url: '/api/export.csv' })).statusCode, 401);
+});
+
 test('tarik tabungan: transfer dari rekening aset, bisa diubah dari pemasukan', { skip }, async () => {
   const m = (await app.inject({ url: '/api/meta', cookies: { sid } })).json();
   const before = (await app.inject({ url: '/api/savings', cookies: { sid } })).json().assets.find((a) => a.name === 'Kripto');

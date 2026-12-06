@@ -1414,6 +1414,7 @@ async function renderReport() {
         <div class="row"><span class="label">Pengeluaran besar</span><span class="value">${rupiah(r.extra.one_off)}</span></div>
       </div>
       <a class="see-all start" href="#/cek-saldo">Cek saldo: cari catatan yang terlewat</a>
+      <a class="see-all start" href="/api/export.csv?cycle=${esc(r.cycle.start)}" download>Unduh siklus ini ke spreadsheet (CSV)</a>
       <p class="tile-label">Tabung dan pelunasan rekening darurat tidak dihitung sebagai pengeluaran, tetapi tabungan (dikurangi yang ditarik) mengurangi Sisa. Penarikan rekening darurat termasuk pengeluaran. Tekan kategori untuk melihat semua transaksinya.</p>
     </div>
     ${tabbar('#/laporan')}
@@ -1639,6 +1640,7 @@ async function renderMembers() {
         <a class="row link-row" href="#/anggaran"><span>Anggaran per kategori</span>${ICON.next}</a>
         <a class="row link-row" href="#/budget-harian"><span>Batas budget harian</span>${ICON.next}</a>
         <a class="row link-row" href="#/cek-saldo"><span>Cek saldo (cari catatan yang terlewat)</span>${ICON.next}</a>
+        <a class="row link-row" href="/api/export.csv" download><span>Unduh semua transaksi (CSV, untuk spreadsheet)</span>${ICON.next}</a>
       </div>` : ''}
       <div class="card rows">
         <a class="row link-row" href="#/anggota/${esc(d.me)}/sandi"><span>Ganti kata sandi saya</span>${ICON.next}</a>
